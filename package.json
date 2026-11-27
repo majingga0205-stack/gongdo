@@ -1,0 +1,9 @@
+{
+  "name": "hanjul-donghwadan",
+  "version": "1.0.0",
+  "description": "초등학생이 한 문장씩 이어 쓰는 동화책 놀이. 방 코드로 여러 기기가 함께 써요.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "8.18.0" }
+}
