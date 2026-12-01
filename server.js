@@ -93,12 +93,70 @@ function handle(ws, m) {
   reply(true);
 }
 
+// ---------- 표준국어대사전 찾기 (/api/dict?q=단어) ----------
+// 국립국어원 오픈 API 키는 Render 환경 변수 STDICT_API_KEY에만 넣어요. 화면(브라우저)에는 키가 가지 않아요.
+const STDICT = process.env.STDICT_BASE || 'https://stdict.korean.go.kr/api';
+const dictCache = new Map(); // 같은 단어는 다시 묻지 않아요. (최대 3000개)
+const clean = w => String(w || '').replace(/[\^\-ㆍ·]/g, '').replace(/\d+$/, '').trim();
+async function stdictGet(endpoint, params) {
+  const qs = new URLSearchParams(Object.assign({ key: process.env.STDICT_API_KEY, req_type: 'json' }, params));
+  const r = await fetch(`${STDICT}/${endpoint}?${qs}`, { signal: AbortSignal.timeout(7000) });
+  const text = await r.text();
+  if (!text.trim()) return null; // 결과가 없으면 빈 글자가 와요.
+  try { return JSON.parse(text); } catch (e) { throw new Error('사전 응답을 읽지 못했어요: ' + text.slice(0, 120)); }
+}
+// 응답 안 어디에 있든 relation_info(비슷한말, 반대말 등)를 모두 모아요.
+function collectRelations(node, out) {
+  if (Array.isArray(node)) { node.forEach(n => collectRelations(n, out)); return out; }
+  if (!node || typeof node !== 'object') return out;
+  for (const [k, v] of Object.entries(node)) {
+    if (k === 'relation_info' && Array.isArray(v)) v.forEach(r => r && r.word && out.push({ word: clean(r.word), type: String(r.type || '') }));
+    else if (typeof v === 'object') collectRelations(v, out);
+  }
+  return out;
+}
+const asArray = v => Array.isArray(v) ? v : v ? [v] : [];
+async function lookupDict(q) {
+  const s = await stdictGet('search.do', { q, num: 10, sort: 'dict', advanced: 'y', method: 'exact' });
+  const items = asArray(s && s.channel && s.channel.item).filter(it => clean(it.word) === q).slice(0, 4);
+  const entries = items.map(it => ({ word: clean(it.word), sup: it.sup_no || '', pos: it.pos || '', definition: asArray(it.sense)[0]?.definition || '', code: it.target_code }));
+  const rels = [];
+  await Promise.all(entries.map(async e => {
+    try { const v = await stdictGet('view.do', { q: e.code, method: 'target_code' }); collectRelations(v, rels); } catch (err) { console.error('사전 자세히 보기 실패', err.message); }
+  }));
+  const pick = re => [...new Set(rels.filter(r => re.test(r.type) && r.word && r.word !== q).map(r => r.word))];
+  return {
+    word: q,
+    entries: entries.map(({ code, ...rest }) => rest),
+    similar: pick(/비슷한/),
+    opposite: pick(/반대/),
+    related: pick(/참고/),
+  };
+}
+async function handleDict(req, res) {
+  const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+  if (!process.env.STDICT_API_KEY) return send(503, { error: 'no_key', message: '서버에 사전 API 키가 아직 없어요.' });
+  const q = clean(new URL(req.url, 'http://x').searchParams.get('q')).slice(0, 30);
+  if (!/^[가-힣]+$/.test(q)) return send(400, { error: 'bad_word', message: '한글 단어만 찾을 수 있어요.' });
+  if (dictCache.has(q)) return send(200, dictCache.get(q));
+  try {
+    const data = await lookupDict(q);
+    if (dictCache.size >= 3000) dictCache.delete(dictCache.keys().next().value);
+    dictCache.set(q, data);
+    send(200, data);
+  } catch (err) {
+    console.error('사전 찾기 실패', err.message);
+    send(502, { error: 'upstream', message: '사전에 연결하지 못했어요. 잠시 뒤에 다시 해 보세요.' });
+  }
+}
+
 // ---------- 웹 서버 ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/healthz') { res.writeHead(200); return res.end('ok'); }
-  const file = path.normalize(path.join(PUBLIC_DIR, url === '/' ? 'index.html' : url));
+  if (url === '/api/dict') return void handleDict(req, res);
+  const file = path.normalize(path.join(PUBLIC_DIR, url === '/' ? 'index.html' : url === '/memo' ? 'memo.html' : url));
   if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
