@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>비슷한 말 메모장</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+[hidden]{display:none!important}
+body{margin:0}
+/* Layout: 한 줄 동화단과 같은 하늘색 바탕. 왼쪽 메모장 종이, 오른쪽 단어 상자 (폰에서는 위아래). 밝은 테마 하나로 고정. */
+:root{
+  --sky:#D7ECF5; --sky2:#EEF7F2; --paper:#FFFDF6; --white:#FFFFFF;
+  --ink:#2C2A4A; --muted:#625F7D; --line:#E7E0CF;
+  --sun:#FFC63F; --mark:#FFF0B8;
+  --leaf:#3F9A57; --leaf-soft:#E6F4E2;
+  --berry:#D9506E; --berry-soft:#FDE4EA; --berry-ink:#9A2A45;
+  --orig-soft:#E4EEFA; --orig-ink:#2F5C99;
+  --rule:#CFE3EE;
+  --font-display:"Jua","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  --font-body:"Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:linear-gradient(180deg,var(--sky) 0,var(--sky2) 70%) fixed;background-color:var(--sky);color:var(--ink);font-family:var(--font-body);font-size:19px;line-height:1.6;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--font-display);font-weight:400;margin:0;line-height:1.2;text-wrap:balance}
+p{margin:0}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(32px,6vw,46px)}
+.top p{color:var(--muted);font-size:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:28px;padding:20px;box-shadow:0 6px 0 rgba(44,42,74,.2);min-width:0}
+.label{font-family:var(--font-display);font-size:22px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.small-btn{font-family:var(--font-display);font-size:17px;min-height:42px;padding:4px 14px;border-radius:999px;border:2.5px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.small-btn:active{transform:translateY(3px);box-shadow:none}
+.small-btn:disabled{opacity:.4;cursor:default;transform:none;box-shadow:0 3px 0 var(--ink)}
+textarea{display:block;width:100%;min-height:360px;resize:vertical;font-family:var(--font-body);font-size:clamp(21px,3vw,24px);line-height:44px;padding:8px 18px 18px;border:3px solid var(--ink);border-radius:20px;color:var(--ink);
+  background-color:var(--white);background-image:linear-gradient(transparent 43px,var(--rule) 43px,var(--rule) 44px);background-size:100% 44px;background-attachment:local;background-position:0 8px}
+textarea:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--orig-ink);outline-offset:3px}
+.hint{color:var(--muted);font-size:16px;margin-top:10px}
+.search{display:flex;gap:10px;margin-bottom:16px}
+.search input{flex:1;min-width:0;font-family:var(--font-body);font-size:21px;min-height:54px;padding:6px 16px;border:3px solid var(--ink);border-radius:16px;background:var(--white);color:var(--ink)}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:2.5px dashed var(--line);margin-bottom:14px}
+.head .word{font-family:var(--font-display);font-size:clamp(34px,5vw,44px);line-height:1.1}
+.head .from{color:var(--muted);font-size:16px}
+.sec{margin-bottom:16px}
+.sec h3{font-size:19px;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--font-body);font-size:20px;min-height:48px;padding:6px 16px;border-radius:999px;border:2.5px solid var(--ink);background:var(--mark);color:var(--ink);cursor:pointer;touch-action:manipulation;transition:transform .08s}
+.chip:hover{transform:translateY(-2px)}
+.chip.anto{background:var(--berry-soft);color:var(--berry-ink)}
+.chip.group{background:var(--leaf-soft)}
+.empty{color:var(--muted);font-size:18px;padding:6px 0 12px}
+.seg{display:inline-flex;border:2.5px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--white)}
+.seg button{font-family:var(--font-display);font-size:16px;min-height:40px;padding:0 14px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--sun)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);font-family:var(--font-display);font-size:18px;padding:10px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);z-index:5}
+.toast button{font-family:var(--font-display);font-size:16px;border:0;border-radius:999px;background:var(--sun);color:var(--ink);padding:4px 12px;cursor:pointer}
+.foot{color:var(--muted);font-size:15px;text-align:center}
+@media (prefers-reduced-motion:reduce){.chip{transition:none}.chip:hover{transform:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1>비슷한 말 메모장</h1>
+    <p>글을 쓰다가 단어를 누르면 비슷한 말이 나와요.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="메모장">
+      <div class="label">
+        <span>✏️ 내 메모</span>
+        <span style="display:flex;gap:8px">
+          <button class="small-btn" id="undo" disabled>되돌리기</button>
+          <button class="small-btn" id="clear">새 종이</button>
+        </span>
+      </div>
+      <textarea id="memo" spellcheck="false" aria-label="메모 쓰기">옛날 옛적에 작은 토끼가 깊은 숲속에 살았어요.
+어느 날 토끼는 무서운 늑대를 만났어요.
+토끼는 빨리 달려서 친구 집으로 갔어요.</textarea>
+      <p class="hint">단어 위를 누르거나, 단어를 쓰고 나면 오른쪽에 비슷한 말이 나와요.</p>
+    </section>
+
+    <section class="card" aria-label="단어 상자" aria-live="polite">
+      <div class="search">
+        <input id="q" type="search" placeholder="단어 직접 찾기 (예: 기쁘다)" aria-label="단어 직접 찾기" autocomplete="off">
+      </div>
+      <div class="label" style="margin-bottom:12px">
+        <span style="font-size:18px">단어를 누르면</span>
+        <div class="seg" role="group" aria-label="단어를 누르면">
+          <button id="m-swap" aria-pressed="true">메모에 바꿔 넣기</button>
+          <button id="m-explore" aria-pressed="false">더 찾아보기</button>
+        </div>
+      </div>
+      <div id="out"></div>
+    </section>
+  </div>
+  <p class="foot" id="foot"></p>
+</div>
+<div class="toast" id="toast" hidden><span id="toast-text"></span><button id="toast-undo">되돌리기</button></div>
+
+<script>
+// ───── 단어장: words/synonyms.json 에서 읽어요 ─────
+let SYN = [], ANTI = [], GROUP = [], ALIAS = {}, NOUN_DA = new Set();
+// ───── 색인 만들기 ─────
+const wordSyn = new Map(), wordGroup = new Map(), synWords = {}, antiOf = {}, groupWords = {};
+let ALL = [];
+function buildIndex(d) {
+  SYN = d.synonyms; ANTI = d.antonyms; GROUP = d.groups; ALIAS = d.aliases || {}; NOUN_DA = new Set(d.nounsEndingDa || []);
+  for (const c of SYN) { synWords[c.id] = c.words; c.words.forEach(w => { if (!wordSyn.has(w)) wordSyn.set(w, []); wordSyn.get(w).push(c.id); }); }
+  for (const [a, b] of ANTI) { (antiOf[a] ||= []).push(b); (antiOf[b] ||= []).push(a); }
+  for (const g of GROUP) { groupWords[g.id] = g.words; g.words.forEach(w => { if (!wordGroup.has(w)) wordGroup.set(w, []); wordGroup.get(w).push(g.id); }); }
+  ALL = [...new Set([...wordSyn.keys(), ...wordGroup.keys()])];
+  document.getElementById('foot').textContent = `단어장에 ${ALL.length}개 단어가 들어 있어요.`;
+}
+
+// ───── 한글 도우미 ─────
+const isH = c => c >= '가' && c <= '힣';
+const cho = c => isH(c) ? Math.floor((c.charCodeAt(0) - 0xAC00) / 588) : -1;
+const hasJong = c => isH(c) && (c.charCodeAt(0) - 0xAC00) % 28 !== 0;
+const PARTICLES = ['에서는','에게서','한테서','으로는','에게는','으로','에서','에게','한테','까지','부터','처럼','보다','하고','이랑','이는','에는','랑','은','는','이','가','을','를','에','의','도','와','과','만','로','야','아','께','요'];
+
+function lookup(raw) {
+  const t = (raw || '').trim();
+  if (!t) return null;
+  if (ALIAS[t]) return { head: ALIAS[t], suffix: '' };
+  if (!wordSyn.has(t) && !wordGroup.has(t)) for (const k in ALIAS) if (t.startsWith(k) && k.length >= 2) return { head: ALIAS[k], suffix: '' };
+  let best = null, score = 0;
+  const forms = [t];
+  for (const p of PARTICLES) if (t.length > p.length && t.endsWith(p)) forms.push(t.slice(0, -p.length));
+  for (const h of ALL) {
+    const verb = h.endsWith('다') && h.length >= 2 && !NOUN_DA.has(h);
+    const base = verb ? h.slice(0, -1) : h;
+    let s = 0, suffix = '';
+    if (forms.includes(h) || (verb && forms.includes(base))) { s = 100 + h.length; suffix = t.startsWith(h) && !verb ? t.slice(h.length) : ''; }
+    else if (!verb && t.startsWith(h)) { suffix = t.slice(h.length); s = (PARTICLES.includes(suffix) ? 60 : 10) + h.length; }
+    else if (verb && t.startsWith(base) && (base.length >= 2 || t.length <= 4)) s = 50 + base.length;
+    else if (verb && base.length >= 2) {
+      const pre = base.slice(0, -1), nx = t[pre.length];
+      if (t.startsWith(pre) && nx && cho(nx) === cho(base.at(-1))) s = 20 + base.length;
+    }
+    if (s > score) { score = s; best = { head: h, suffix: verb ? '' : suffix }; }
+  }
+  return best;
+}
+
+// 받침에 맞춰 조사 고르기
+function fitParticle(word, suf) {
+  if (!suf) return '';
+  const j = hasJong(word.at(-1));
+  const pairs = [['이','가'],['은','는'],['을','를'],['과','와'],['아','야'],['이랑','랑']];
+  for (const [a, b] of pairs) if (suf === a || suf === b) return j ? a : b;
+  if (suf === '으로' || suf === '로') { const c = word.at(-1); const rieul = isH(c) && (c.charCodeAt(0) - 0xAC00) % 28 === 8; return j && !rieul ? '으로' : '로'; }
+  return suf;
+}
+
+// ───── 화면 ─────
+const memo = document.getElementById('memo'), out = document.getElementById('out'), q = document.getElementById('q');
+let mode = 'swap', current = null, undoStack = [];
+
+try { const saved = localStorage.getItem('similar-memo'); if (saved != null) memo.value = saved; } catch (e) {}
+const save = () => { try { localStorage.setItem('similar-memo', memo.value); } catch (e) {} };
+
+function tokenAt(text, pos) {
+  const re = /[가-힣A-Za-z]/;
+  let s = pos, e = pos;
+  while (s > 0 && re.test(text[s - 1])) s--;
+  while (e < text.length && re.test(text[e])) e++;
+  if (s === e) return null;
+  return { s, e, word: text.slice(s, e) };
+}
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function render(word, source) {
+  const m = lookup(word);
+  current = m ? { ...source, head: m.head, suffix: m.suffix } : null;
+  if (!word) { out.innerHTML = `<p class="empty">메모에서 단어를 눌러 보세요.</p>`; return; }
+  if (!m) {
+    const first = word[0];
+    const near = ALL.filter(w => w[0] === first).slice(0, 12);
+    out.innerHTML = `<div class="head"><span class="word">${esc(word)}</span></div>
+      <p class="empty">이 단어는 아직 단어장에 없어요.${near.length ? ' 이런 단어는 어때요?' : ''}</p>
+      ${near.length ? `<div class="chips">${near.map(w => `<button class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : ''}`;
+    return;
+  }
+  const h = m.head;
+  const syn = [...new Set((wordSyn.get(h) || []).flatMap(k => synWords[k]))].filter(w => w !== h);
+  const anti = [...new Set((wordSyn.get(h) || []).flatMap(k => (antiOf[k] || []).flatMap(a => synWords[a])))].filter(w => w !== h);
+  const grpKeys = wordGroup.get(h) || [];
+  const grp = [...new Set(grpKeys.flatMap(k => groupWords[k]))].filter(w => w !== h && !syn.includes(w));
+  const sec = (title, color, list, cls) => list.length ? `<div class="sec"><h3><span class="dot" style="background:${color}"></span>${title}</h3><div class="chips">${list.map(w => `<button class="chip ${cls}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>` : '';
+  out.innerHTML = `<div class="head"><span class="word">${esc(h)}</span>${h !== word ? `<span class="from">‘${esc(word)}’에서 찾았어요</span>` : ''}</div>
+    ${sec('비슷한 말', 'var(--sun)', syn, '')}
+    ${sec('반대말', 'var(--berry)', anti, 'anto')}
+    ${sec(`같은 무리 · ${grpKeys.join(', ')}`, 'var(--leaf)', grp, 'group')}
+    ${!syn.length && !anti.length && !grp.length ? '<p class="empty">함께 보여 줄 단어가 아직 없어요.</p>' : ''}`;
+}
+
+function fromMemo() {
+  const tk = tokenAt(memo.value, memo.selectionStart);
+  if (!tk) return;
+  q.value = '';
+  render(tk.word, { from: 'memo', s: tk.s, e: tk.e, word: tk.word });
+}
+
+memo.addEventListener('click', fromMemo);
+memo.addEventListener('keyup', e => { if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End',' ','Enter'].includes(e.key)) fromMemo(); });
+let typeTimer;
+memo.addEventListener('input', () => { save(); clearTimeout(typeTimer); typeTimer = setTimeout(fromMemo, 350); });
+memo.addEventListener('compositionend', () => { clearTimeout(typeTimer); typeTimer = setTimeout(fromMemo, 350); });
+
+q.addEventListener('input', () => render(q.value.trim(), { from: 'search' }));
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('m-swap').setAttribute('aria-pressed', m === 'swap');
+  document.getElementById('m-explore').setAttribute('aria-pressed', m === 'explore');
+}
+document.getElementById('m-swap').onclick = () => setMode('swap');
+document.getElementById('m-explore').onclick = () => setMode('explore');
+
+const toast = document.getElementById('toast');
+let toastTimer;
+function showToast(msg) {
+  document.getElementById('toast-text').textContent = msg;
+  toast.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.hidden = true, 3500);
+}
+function pushUndo() { undoStack.push({ v: memo.value, c: memo.selectionStart }); document.getElementById('undo').disabled = false; }
+function undo() {
+  const u = undoStack.pop(); if (!u) return;
+  memo.value = u.v; memo.focus(); memo.setSelectionRange(u.c, u.c); save();
+  document.getElementById('undo').disabled = !undoStack.length; toast.hidden = true; fromMemo();
+}
+document.getElementById('undo').onclick = undo;
+document.getElementById('toast-undo').onclick = undo;
+document.getElementById('clear').onclick = () => { pushUndo(); memo.value = ''; save(); memo.focus(); render('', {}); showToast('새 종이를 꺼냈어요'); };
+
+out.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const w = b.dataset.w;
+  if (mode === 'swap' && current && current.from === 'memo' && memo.value.slice(current.s, current.e) === current.word) {
+    const rep = w + fitParticle(w, current.suffix);
+    pushUndo();
+    memo.value = memo.value.slice(0, current.s) + rep + memo.value.slice(current.e);
+    const end = current.s + rep.length;
+    memo.focus(); memo.setSelectionRange(end, end); save();
+    showToast(`‘${current.word}’ → ‘${rep}’`);
+    render(rep, { from: 'memo', s: current.s, e: end, word: rep });
+  } else if (mode === 'swap' && current && current.from === 'memo') {
+    fromMemo();
+  } else if (mode === 'swap') {
+    const pos = memo.selectionStart ?? memo.value.length;
+    pushUndo();
+    const pre = memo.value.slice(0, pos), ins = (pre && !/\s$/.test(pre) ? ' ' : '') + w + ' ';
+    memo.value = pre + ins + memo.value.slice(pos);
+    memo.focus(); memo.setSelectionRange(pos + ins.length, pos + ins.length); save();
+    showToast(`‘${w}’를 메모에 넣었어요`);
+  } else {
+    q.value = w; render(w, { from: 'search' });
+  }
+});
+
+// 처음 화면: 단어장을 읽은 뒤 '무서운'을 고른 상태로 보여 주기
+out.innerHTML = '<p class="empty">단어장을 펼치는 중…</p>';
+fetch('words/synonyms.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  buildIndex(d);
+  const i = memo.value.indexOf('무서운');
+  if (i >= 0) { memo.setSelectionRange(i + 1, i + 1); render('무서운', { from: 'memo', s: i, e: i + 3, word: '무서운' }); }
+  else render('', {});
+}).catch(() => { out.innerHTML = '<p class="empty">단어장을 불러오지 못했어요. 새로고침해 보세요.</p>'; });
+</script>
+</body>
+</html>
