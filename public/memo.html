@@ -132,7 +132,7 @@ function lookup(raw) {
   const t = (raw || '').trim();
   if (!t) return null;
   if (ALIAS[t]) return { head: ALIAS[t], suffix: '' };
-  for (const k in ALIAS) if (t.startsWith(k) && k.length >= 2) return { head: ALIAS[k], suffix: '' };
+  if (!wordSyn.has(t) && !wordGroup.has(t)) for (const k in ALIAS) if (t.startsWith(k) && k.length >= 2) return { head: ALIAS[k], suffix: '' };
   let best = null, score = 0;
   const forms = [t];
   for (const p of PARTICLES) if (t.length > p.length && t.endsWith(p)) forms.push(t.slice(0, -p.length));
