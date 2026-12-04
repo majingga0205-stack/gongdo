@@ -62,14 +62,6 @@ textarea:focus-visible,input:focus-visible,button:focus-visible{outline:3px soli
 .seg button[aria-pressed="true"]{background:var(--sun)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);font-family:var(--font-display);font-size:18px;padding:10px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);z-index:5}
 .toast button{font-family:var(--font-display);font-size:16px;border:0;border-radius:999px;background:var(--sun);color:var(--ink);padding:4px 12px;cursor:pointer}
-.dict{border-top:2.5px dashed var(--line);padding-top:14px;margin-top:4px;display:flex;flex-direction:column;gap:8px}
-.dict h3{font-size:19px}
-.def{font-size:17px;line-height:1.5}
-.def span{font-size:14px;color:var(--orig-ink);background:var(--orig-soft);border-radius:999px;padding:1px 8px}
-.dict-sub{font-family:var(--font-display);font-size:16px;color:var(--muted)}
-.dict-wait{color:var(--muted);font-size:16px}
-.chip.dictc{background:var(--orig-soft);color:var(--orig-ink)}
-.credit{color:var(--muted);font-size:13px}
 .foot{color:var(--muted);font-size:15px;text-align:center}
 @media (prefers-reduced-motion:reduce){.chip{transition:none}.chip:hover{transform:none}}
 </style>
@@ -116,198 +108,19 @@ textarea:focus-visible,input:focus-visible,button:focus-visible{outline:3px soli
 <div class="toast" id="toast" hidden><span id="toast-text"></span><button id="toast-undo">되돌리기</button></div>
 
 <script>
-// ───── 단어장 ─────
-// 비슷한 말 묶음: [묶음 이름, "단어들"]
-const SYN = [
- ['기쁨','기쁘다 즐겁다 신나다 행복하다 들뜨다 뿌듯하다 흐뭇하다'],
- ['슬픔','슬프다 서럽다 속상하다 울적하다 쓸쓸하다 서운하다 마음아프다'],
- ['무서움','무섭다 두렵다 겁나다 오싹하다 섬뜩하다 으스스하다 떨리다'],
- ['화남','화나다 성나다 짜증나다 약오르다 부글부글 씩씩거리다'],
- ['놀람','놀라다 깜짝 화들짝 어리둥절하다 당황하다 얼떨떨하다'],
- ['큼','크다 커다랗다 거대하다 큼직하다 어마어마하다 엄청나다'],
- ['작음','작다 조그맣다 자그마하다 쪼그맣다 아담하다 조그마하다'],
- ['예쁨','예쁘다 아름답다 곱다 귀엽다 사랑스럽다 멋지다 근사하다'],
- ['빠름','빠르다 빨리 재빠르다 날쌔다 잽싸다 쏜살같이 후다닥'],
- ['느림','느리다 천천히 느릿느릿 굼뜨다 어슬렁어슬렁 엉금엉금'],
- ['걷기','걷다 걸어가다 거닐다 산책하다 터벅터벅 아장아장 성큼성큼'],
- ['달리기','달리다 뛰다 뛰어가다 내달리다 질주하다 헐레벌떡 쌩쌩'],
- ['말하기','말하다 이야기하다 속삭이다 외치다 소리치다 중얼거리다 대답하다 묻다'],
- ['보기','보다 바라보다 쳐다보다 살펴보다 엿보다 구경하다 들여다보다'],
- ['먹기','먹다 맛보다 삼키다 씹다 냠냠 꿀꺽 오물오물'],
- ['잠','자다 잠들다 잠 낮잠 꾸벅꾸벅 쿨쿨 새근새근'],
- ['울음','울다 훌쩍이다 흐느끼다 눈물 엉엉 글썽이다'],
- ['웃음','웃다 미소 방긋 깔깔 히죽 싱글벙글 빙그레'],
- ['친구','친구 동무 짝꿍 단짝 벗 친한친구'],
- ['집','집 오두막 둥지 보금자리 굴 성'],
- ['숲','숲 숲속 수풀 덤불 정글 나무숲'],
- ['바다','바다 바닷가 해변 파도 물결 모래사장'],
- ['하늘','하늘 구름 무지개 별 달 해'],
- ['밤','밤 한밤중 어둠 깜깜하다 캄캄하다 어둡다'],
- ['아침','아침 새벽 해돋이 밝다 환하다'],
- ['용감','용감하다 씩씩하다 대담하다 늠름하다 겁없다 당당하다'],
- ['착함','착하다 다정하다 친절하다 상냥하다 따뜻하다 너그럽다'],
- ['나쁨','나쁘다 못되다 심술궂다 고약하다 얄밉다 짓궂다'],
- ['똑똑','똑똑하다 영리하다 슬기롭다 지혜롭다 꾀많다 재치있다'],
- ['바보','어리석다 바보 멍청하다 어수룩하다 덜렁대다'],
- ['배고픔','배고프다 출출하다 허기지다 꼬르륵'],
- ['배부름','배부르다 든든하다 불룩하다 배불뚝이'],
- ['피곤','피곤하다 지치다 힘들다 녹초 기진맥진하다 나른하다'],
- ['갑자기','갑자기 별안간 느닷없이 문득 순식간에 홀연히'],
- ['마침내','마침내 드디어 결국 끝내 비로소'],
- ['아주','아주 매우 무척 정말 엄청 몹시 너무'],
- ['조용','조용하다 고요하다 잠잠하다 살금살금 소곤소곤'],
- ['시끄러움','시끄럽다 왁자지껄 떠들썩하다 요란하다 쿵쾅쿵쾅'],
- ['보물','보물 금화 보석 보물상자 금은보화 진주'],
- ['마법','마법 마술 요술 주문 마법사 요정'],
- ['괴물','괴물 도깨비 요괴 거인 마녀 용'],
- ['왕','왕 임금 여왕 왕자 공주 성주'],
- ['모험','모험 여행 탐험 길 떠나다 나들이'],
- ['찾기','찾다 발견하다 찾아내다 뒤지다 두리번거리다'],
- ['만들기','만들다 짓다 꾸미다 빚다 쌓다'],
- ['돕기','돕다 도와주다 거들다 구하다 지키다'],
- ['싸움','싸우다 다투다 티격태격 말다툼 겨루다'],
- ['숨기','숨다 숨기다 감추다 꼭꼭 몰래'],
- ['날기','날다 날아가다 훨훨 파닥파닥 날갯짓'],
- ['추움','춥다 쌀쌀하다 차갑다 으슬으슬 꽁꽁 시리다'],
- ['더움','덥다 뜨겁다 무덥다 후끈후끈 따끈하다 뜨끈하다'],
- ['맛','맛있다 달콤하다 고소하다 꿀맛 새콤하다 짭짤하다'],
- ['비','비 소나기 빗방울 이슬비 주룩주룩 보슬보슬'],
- ['눈','눈 함박눈 눈송이 눈사람 펑펑 소복소복'],
- ['바람','바람 산들바람 회오리바람 태풍 솔솔 쌩쌩'],
- ['좋아함','좋아하다 사랑하다 아끼다 반하다 소중하다'],
- ['싫어함','싫어하다 미워하다 귀찮다 싫다 꺼리다'],
- ['오다','오다 다가오다 찾아오다 도착하다 나타나다'],
- ['가다','가다 떠나다 사라지다 돌아가다 출발하다'],
- ['열기','열다 열리다 펼치다 벌리다'],
- ['닫기','닫다 닫히다 잠그다 덮다'],
- ['많음','많다 가득 수많은 잔뜩 수두룩하다 넘치다'],
- ['적음','적다 조금 약간 몇몇 겨우'],
- ['빛','빛 반짝반짝 반짝이다 빛나다 눈부시다 번쩍'],
- ['소리','소리 노래 노랫소리 메아리 쿵 딩동'],
- ['슬쩍','슬쩍 살짝 몰래 조심조심 사뿐사뿐'],
- ['처음','처음 시작 옛날 옛날옛적 어느날'],
- ['끝','끝 마지막 결말 끝나다 마치다'],
- ['부끄러움','부끄럽다 창피하다 수줍다 쑥스럽다 얼굴이빨개지다'],
- ['걱정','걱정하다 근심 불안하다 조마조마하다 마음졸이다 초조하다'],
- ['안심','안심하다 마음놓다 편안하다 후련하다 다행이다'],
- ['궁금','궁금하다 신기하다 호기심 알고싶다 갸웃갸웃'],
- ['심심','심심하다 지루하다 따분하다 하품'],
- ['외로움','외롭다 혼자 홀로 쓸쓸히 외톨이'],
- ['고마움','고맙다 감사하다 고마워하다 은혜'],
- ['미안','미안하다 사과하다 잘못하다 용서'],
- ['부러움','부럽다 샘나다 질투하다 탐내다'],
- ['반가움','반갑다 기다리다 그립다 보고싶다'],
- ['힘셈','힘세다 튼튼하다 강하다 우람하다 단단하다'],
- ['약함','약하다 연약하다 여리다 가냘프다 힘없다'],
- ['높음','높다 우뚝 까마득하다 꼭대기 하늘높이'],
- ['낮음','낮다 나지막하다 바닥 밑'],
- ['깊음','깊다 깊숙하다 깊은곳 끝없다'],
- ['얕음','얕다 낮은물 얄팍하다'],
- ['넓음','넓다 드넓다 널찍하다 광활하다 탁트이다'],
- ['좁음','좁다 비좁다 갑갑하다 답답하다'],
- ['길다','길다 기다랗다 길쭉하다 끝없이'],
- ['짧다','짧다 짤막하다 뭉툭하다'],
- ['무거움','무겁다 묵직하다 낑낑'],
- ['가벼움','가볍다 가뿐하다 살랑살랑 깃털같다'],
- ['깨끗','깨끗하다 말끔하다 반짝반짝 산뜻하다 맑다'],
- ['더러움','더럽다 지저분하다 꼬질꼬질 엉망진창'],
- ['새것','새롭다 새 새로운 처음보는 낯설다'],
- ['오래됨','낡다 오래되다 헌 허름하다 옛'],
- ['부드러움','부드럽다 보들보들 말랑말랑 폭신폭신 포근하다'],
- ['딱딱함','딱딱하다 단단하다 거칠다 울퉁불퉁 뾰족하다'],
- ['쉬움','쉽다 간단하다 식은죽먹기 수월하다'],
- ['어려움','어렵다 힘들다 까다롭다 복잡하다 막막하다'],
- ['가깝다','가깝다 바로옆 코앞 곁'],
- ['멀다','멀다 아득하다 머나먼 저멀리'],
- ['부자','부자 넉넉하다 풍족하다 가득하다'],
- ['가난','가난하다 초라하다 어렵다'],
- ['들기','듣다 귀기울이다 엿듣다 들리다'],
- ['생각','생각하다 궁리하다 떠올리다 고민하다 상상하다'],
- ['알다','알다 깨닫다 알아차리다 눈치채다 기억하다'],
- ['잊다','잊다 까먹다 잊어버리다 깜빡하다'],
- ['주다','주다 건네다 선물하다 나누다 베풀다'],
- ['받다','받다 얻다 갖다 차지하다'],
- ['잃다','잃다 잃어버리다 놓치다 빼앗기다'],
- ['잡기','잡다 붙잡다 움켜쥐다 꽉쥐다'],
- ['놓기','놓다 놓아주다 풀어주다 내려놓다'],
- ['던지기','던지다 휙 내던지다 굴리다'],
- ['넘어짐','넘어지다 쓰러지다 미끄러지다 꽈당 엎어지다 굴러떨어지다'],
- ['오르기','오르다 올라가다 기어오르다 뛰어오르다 영차영차'],
- ['내려가기','내려가다 내려오다 떨어지다 미끄러져내려가다'],
- ['들어가기','들어가다 들어오다 기어들어가다 쏙'],
- ['나가기','나가다 나오다 빠져나가다 뛰쳐나가다'],
- ['기다리기','기다리다 참다 버티다 손꼽아기다리다'],
- ['놀기','놀다 장난치다 뛰어놀다 신나게놀다 술래잡기'],
- ['일하기','일하다 애쓰다 노력하다 부지런하다 열심히'],
- ['게으름','게으르다 빈둥빈둥 꾀부리다 느긋하다'],
- ['씻기','씻다 목욕하다 닦다 헹구다 첨벙첨벙'],
- ['부수기','부수다 깨다 깨지다 와장창 산산조각'],
- ['고치기','고치다 붙이다 꿰매다 다듬다'],
- ['노래','노래하다 흥얼거리다 콧노래 부르다 랄랄라'],
- ['춤','춤추다 덩실덩실 빙글빙글 들썩들썩'],
- ['두드림','두드리다 똑똑 쾅쾅 노크'],
- ['흔들기','흔들다 흔들리다 살랑살랑 휘청 덜덜'],
- ['돌기','돌다 돌리다 빙빙 뱅글뱅글 데굴데굴'],
- ['약속','약속하다 다짐하다 맹세하다 새끼손가락'],
- ['비밀','비밀 몰래 쉿 아무도모르게'],
- ['꿈','꿈 꿈속 소원 희망 바라다'],
- ['선물','선물 상 상장 깜짝선물 보답'],
- ['길','길 오솔길 골목 다리 갈림길'],
- ['산','산 언덕 고개 봉우리 동산'],
- ['물','물 강 시냇물 호수 연못 샘물 웅덩이'],
- ['불','불 불꽃 모닥불 횃불 활활 타다'],
- ['꽃','꽃 꽃잎 꽃밭 꽃봉오리 장미 해바라기 민들레'],
- ['나무','나무 가지 나뭇잎 열매 뿌리 줄기'],
- ['사람','사람 어린이 아이 어른 할머니 아저씨 아주머니'],
- ['이상함','이상하다 수상하다 신기하다 요상하다 기묘하다'],
- ['조심','조심하다 살피다 주의하다 살금살금 조심조심'],
- ['재미','재미있다 웃기다 흥미롭다 우습다 신기하다'],
- ['같이','같이 함께 다같이 나란히 서로'],
- ['다시','다시 또 또다시 한번더 거듭'],
- ['얼른','얼른 어서 빨리빨리 서둘러 냉큼'],
- ['계속','계속 자꾸 줄곧 내내 쉬지않고'],
- ['모두','모두 다 전부 몽땅 하나도빠짐없이'],
-];
-// 반대말 묶음
-const ANTI = [['기쁨','슬픔'],['큼','작음'],['빠름','느림'],['울음','웃음'],['착함','나쁨'],['밤','아침'],['조용','시끄러움'],['배고픔','배부름'],['추움','더움'],['좋아함','싫어함'],['오다','가다'],['열기','닫기'],['많음','적음'],['똑똑','바보'],['용감','무서움'],['처음','끝'],['숨기','찾기'],['힘셈','약함'],['높음','낮음'],['깊음','얕음'],['넓음','좁음'],['길다','짧다'],['무거움','가벼움'],['깨끗','더러움'],['새것','오래됨'],['부드러움','딱딱함'],['쉬움','어려움'],['가깝다','멀다'],['부자','가난'],['알다','잊다'],['주다','받다'],['잡기','놓기'],['오르기','내려가기'],['들어가기','나가기'],['놀기','일하기'],['일하기','게으름'],['부수기','고치기'],['걱정','안심'],['외로움','같이'],['고마움','미안'],['심심','재미'],['느림','얼른']];
-// 같은 무리 (함께 쓰기 좋은 말)
-const GROUP = [
- ['동물','호랑이 사자 토끼 곰 여우 늑대 다람쥐 고양이 강아지 거북이 부엉이 코끼리 기린 원숭이 돼지 오리 개구리 생쥐 사슴 펭귄'],
- ['색깔','빨강 주황 노랑 초록 파랑 보라 분홍 하양 검정 무지개색'],
- ['가족','엄마 아빠 할머니 할아버지 언니 오빠 누나 형 동생 아기'],
- ['먹을것','사과 딸기 수박 바나나 당근 빵 떡 과자 케이크 꿀 사탕 우유'],
- ['곳','숲 바다 산 강 마을 학교 성 동굴 섬 들판 놀이터 시장'],
- ['날씨','비 눈 바람 구름 해 무지개 천둥 번개 안개'],
- ['탈것','배 기차 자동차 버스 비행기 자전거 마차 로켓 열기구'],
- ['때','아침 점심 저녁 밤 봄 여름 가을 겨울 어제 오늘 내일'],
- ['몸','머리 눈 코 입 귀 손 발 꼬리 날개 배'],
- ['물건','상자 열쇠 지도 모자 우산 거울 등불 바구니 편지 책 연필 공 인형 풍선 시계'],
- ['새','참새 까치 비둘기 독수리 앵무새 제비 갈매기 닭 병아리 오리 부엉이 백조'],
- ['벌레','개미 나비 벌 잠자리 무당벌레 메뚜기 거미 반딧불이 달팽이 애벌레 지렁이'],
- ['바다생물','물고기 고래 상어 문어 오징어 게 새우 불가사리 해파리 거북이 돌고래 조개'],
- ['옛이야기','왕 왕자 공주 마녀 요정 용 도깨비 거인 기사 마법사 난쟁이 해님 달님'],
- ['일하는사람','선생님 의사 경찰관 소방관 요리사 농부 어부 우체부 화가 과학자 목수'],
- ['악기','피아노 북 피리 기타 바이올린 나팔 탬버린 실로폰 하모니카'],
- ['옷','옷 모자 신발 장화 치마 바지 외투 목도리 장갑 망토 양말'],
- ['집안','방 부엌 거실 창문 문 지붕 계단 마당 다락방 침대 식탁'],
- ['우주','우주 별 달 해 행성 로켓 우주선 외계인 은하수 별똥별'],
- ['모양','동그라미 세모 네모 별모양 하트 줄무늬 점박이'],
- ['숫자','하나 둘 셋 넷 다섯 여섯 일곱 여덟 아홉 열 백 천'],
- ['놀이','숨바꼭질 술래잡기 소꿉놀이 줄넘기 공놀이 그네 미끄럼틀 연날리기 눈싸움'],
- ['곤충','개미 나비 벌 잠자리 메뚜기 무당벌레 사마귀 매미'],
-];
-// 모양이 바뀌는 말 (불규칙)
-const ALIAS = {'큰':'크다','커':'크다','컸':'크다','크게':'크다','추운':'춥다','추워':'춥다','추웠':'춥다','더운':'덥다','더워':'덥다','더웠':'덥다','고운':'곱다','고와':'곱다','걸어':'걷다','걸었':'걷다','잤':'자다','봤':'보다','봐':'보다','왔':'오다','와서':'오다','갔':'가다','가서':'가다','날아':'날다','나는':'날다','운다':'울다','울어':'울다','몰라':'모르다','도와':'돕다','도운':'돕다','지어':'짓다','지은':'짓다','많이':'많다','어두운':'어둡다','어두워':'어둡다','무서워':'무섭다','무서운':'무섭다','귀여운':'귀엽다','귀여워':'귀엽다','아름다운':'아름답다','차가운':'차갑다','뜨거운':'뜨겁다','즐거운':'즐겁다','즐거워':'즐겁다','두려운':'두렵다','두려워':'두렵다','반가운':'반갑다','부끄러운':'부끄럽다','부끄러워':'부끄럽다','외로운':'외롭다','외로워':'외롭다','고마운':'고맙다','고마워':'고맙다','부러운':'부럽다','부러워':'부럽다','무거운':'무겁다','무거워':'무겁다','가벼운':'가볍다','가벼워':'가볍다','부드러운':'부드럽다','쉬운':'쉽다','쉬워':'쉽다','어려운':'어렵다','어려워':'어렵다','가까운':'가깝다','가까이':'가깝다','먼':'멀다','멀리':'멀다','긴':'길다','들으니':'듣다','들려':'듣다','들었':'듣다','알아':'알다','안다':'알다','만든':'만들다','논다':'놀다','놀아':'놀다','더러운':'더럽다','새로운':'새롭다','시끄러운':'시끄럽다','시끄러워':'시끄럽다','슬픈':'슬프다','기쁜':'기쁘다','예쁜':'예쁘다','배고픈':'배고프다','힘센':'힘세다','높이':'높다','넓은':'넓다','깊이':'깊다'};
-const NOUN_DA = new Set(['바다']);
-
+// ───── 단어장: words/synonyms.json 에서 읽어요 ─────
+let SYN = [], ANTI = [], GROUP = [], ALIAS = {}, NOUN_DA = new Set();
 // ───── 색인 만들기 ─────
-const wordSyn = new Map(), wordGroup = new Map(), synWords = {}, antiOf = {};
-for (const [k, s] of SYN) { const ws = s.split(' '); synWords[k] = ws; ws.forEach(w => { if (!wordSyn.has(w)) wordSyn.set(w, []); wordSyn.get(w).push(k); }); }
-for (const [a, b] of ANTI) { (antiOf[a] ||= []).push(b); (antiOf[b] ||= []).push(a); }
-const groupWords = {};
-for (const [k, s] of GROUP) { const ws = s.split(' '); groupWords[k] = ws; ws.forEach(w => { if (!wordGroup.has(w)) wordGroup.set(w, []); wordGroup.get(w).push(k); }); }
-const ALL = [...new Set([...wordSyn.keys(), ...wordGroup.keys()])];
-document.getElementById('foot').textContent = `단어장에 ${ALL.length}개 단어가 들어 있어요.`;
+const wordSyn = new Map(), wordGroup = new Map(), synWords = {}, antiOf = {}, groupWords = {};
+let ALL = [];
+function buildIndex(d) {
+  SYN = d.synonyms; ANTI = d.antonyms; GROUP = d.groups; ALIAS = d.aliases || {}; NOUN_DA = new Set(d.nounsEndingDa || []);
+  for (const c of SYN) { synWords[c.id] = c.words; c.words.forEach(w => { if (!wordSyn.has(w)) wordSyn.set(w, []); wordSyn.get(w).push(c.id); }); }
+  for (const [a, b] of ANTI) { (antiOf[a] ||= []).push(b); (antiOf[b] ||= []).push(a); }
+  for (const g of GROUP) { groupWords[g.id] = g.words; g.words.forEach(w => { if (!wordGroup.has(w)) wordGroup.set(w, []); wordGroup.get(w).push(g.id); }); }
+  ALL = [...new Set([...wordSyn.keys(), ...wordGroup.keys()])];
+  document.getElementById('foot').textContent = `단어장에 ${ALL.length}개 단어가 들어 있어요.`;
+}
 
 // ───── 한글 도우미 ─────
 const isH = c => c >= '가' && c <= '힣';
@@ -376,9 +189,7 @@ function render(word, source) {
     const near = ALL.filter(w => w[0] === first).slice(0, 12);
     out.innerHTML = `<div class="head"><span class="word">${esc(word)}</span></div>
       <p class="empty">이 단어는 아직 단어장에 없어요.${near.length ? ' 이런 단어는 어때요?' : ''}</p>
-      ${near.length ? `<div class="chips">${near.map(w => `<button class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : ''}
-      <div id="dict"></div>`;
-    showDict(word, new Set(near));
+      ${near.length ? `<div class="chips">${near.map(w => `<button class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : ''}`;
     return;
   }
   const h = m.head;
@@ -391,53 +202,7 @@ function render(word, source) {
     ${sec('비슷한 말', 'var(--sun)', syn, '')}
     ${sec('반대말', 'var(--berry)', anti, 'anto')}
     ${sec(`같은 무리 · ${grpKeys.join(', ')}`, 'var(--leaf)', grp, 'group')}
-    ${!syn.length && !anti.length && !grp.length ? '<p class="empty">함께 보여 줄 단어가 아직 없어요.</p>' : ''}
-    <div id="dict"></div>`;
-  showDict(h, new Set([...syn, ...anti, ...grp, h]));
-}
-
-// ───── 표준국어대사전 (앱 서버를 거쳐서 찾아요) ─────
-let dictSeq = 0, dictOff = false;
-const dictCache = new Map();
-async function fetchDict(word) {
-  if (dictCache.has(word)) return dictCache.get(word);
-  const r = await fetch('/api/dict?q=' + encodeURIComponent(word));
-  const j = await r.json();
-  if (!r.ok) { if (j.error === 'no_key') dictOff = true; throw new Error(j.message || 'error'); }
-  dictCache.set(word, j);
-  return j;
-}
-async function showDict(word, shown) {
-  const seq = ++dictSeq;
-  const box = () => seq === dictSeq ? document.getElementById('dict') : null;
-  if (dictOff || !word || !/^[가-힣]+$/.test(word)) return;
-  box().innerHTML = '<p class="dict-wait">표준국어대사전에서 찾는 중…</p>';
-  let d;
-  try {
-    d = await fetchDict(word);
-    if (!d.entries.length) {
-      const p = PARTICLES.find(p => word.length > p.length + 1 && word.endsWith(p));
-      if (p) d = await fetchDict(word.slice(0, -p.length));
-    }
-  } catch (e) {
-    if (e instanceof TypeError) dictOff = true; // 서버가 없는 곳(시안 화면)에서는 조용히 숨겨요.
-    if (box()) box().innerHTML = dictOff ? '' : `<p class="dict-wait">${esc(e.message)}</p>`;
-    return;
-  }
-  const b = box(); if (!b) return;
-  const fresh = list => list.filter(w => !shown.has(w));
-  const sim = fresh(d.similar), opp = fresh(d.opposite), rel = fresh(d.related);
-  const chips = (list, cls) => `<div class="chips">${list.map(w => `<button class="chip ${cls}" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
-  const e0 = d.entries[0];
-  b.innerHTML = `<div class="dict">
-    <h3>📖 사전에서 더 찾은 말</h3>
-    ${e0 ? `<p class="def"><b>${esc(e0.word)}</b> <span>${esc(e0.pos)}</span> ${esc(e0.definition)}</p>` : '<p class="dict-wait">사전에도 이 단어가 없어요.</p>'}
-    ${sim.length ? `<p class="dict-sub">비슷한 말</p>${chips(sim, 'dictc')}` : ''}
-    ${opp.length ? `<p class="dict-sub">반대말</p>${chips(opp, 'anto')}` : ''}
-    ${rel.length ? `<p class="dict-sub">같이 알아 두면 좋은 말</p>${chips(rel, 'dictc')}` : ''}
-    ${e0 && !sim.length && !opp.length && !rel.length ? '<p class="dict-wait">사전에 적힌 비슷한 말은 없어요.</p>' : ''}
-    <p class="credit">출처: 국립국어원 표준국어대사전</p>
-  </div>`;
+    ${!syn.length && !anti.length && !grp.length ? '<p class="empty">함께 보여 줄 단어가 아직 없어요.</p>' : ''}`;
 }
 
 function fromMemo() {
@@ -505,13 +270,14 @@ out.addEventListener('click', e => {
   }
 });
 
-// 처음 화면: '무서운'을 고른 상태로 보여 주기
-(function init() {
+// 처음 화면: 단어장을 읽은 뒤 '무서운'을 고른 상태로 보여 주기
+out.innerHTML = '<p class="empty">단어장을 펼치는 중…</p>';
+fetch('words/synonyms.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  buildIndex(d);
   const i = memo.value.indexOf('무서운');
   if (i >= 0) { memo.setSelectionRange(i + 1, i + 1); render('무서운', { from: 'memo', s: i, e: i + 3, word: '무서운' }); }
   else render('', {});
-})();
+}).catch(() => { out.innerHTML = '<p class="empty">단어장을 불러오지 못했어요. 새로고침해 보세요.</p>'; });
 </script>
-
 </body>
 </html>

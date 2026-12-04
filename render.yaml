@@ -6,6 +6,3 @@ services:
     buildCommand: npm install
     startCommand: node server.js
     healthCheckPath: /healthz
-    envVars:
-      - key: STDICT_API_KEY
-        sync: false
