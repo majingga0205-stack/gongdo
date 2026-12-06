@@ -36,3 +36,8 @@ npm install
 npm start
 # http://localhost:3000 을 열어요. 같은 와이파이의 다른 기기에서는 http://내컴퓨터IP:3000
 ```
+
+## 비슷한 말 메모장 (`/memo`)
+
+`https://<앱 주소>/memo` 에서 열려요. 메모 속 단어를 누르면 비슷한 말, 반대말, 같은 무리 단어가 나와요.
+단어는 `public/words/synonyms.json` 에 들어 있어요. 단어를 넣는 방법과 지금까지 넣은 기록은 `words/PROGRESS.md` 에 있어요.

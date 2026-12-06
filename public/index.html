@@ -850,6 +850,7 @@ home(){
     </div>
     ${remoteResume()}
     <button class="remote-card" data-act="remote"><span class="ico">${remoteSvg()}</span><span class="txt"><span class="mode-title" style="font-size:clamp(24px,4vw,30px)">여러 기기로 함께 하기</span><span class="mode-desc">친구마다 자기 기기로, 같은 방 코드로 모여서 써요.</span></span></button>
+    <a class="remote-card" href="/memo" style="text-decoration:none"><span class="ico" style="font-size:44px;line-height:1;background:var(--mark)" aria-hidden="true">📒</span><span class="txt"><span class="mode-title" style="font-size:clamp(24px,4vw,30px)">비슷한 말 메모장</span><span class="mode-desc">단어를 누르면 비슷한 말, 반대말, 같은 무리 말이 나와요.</span></span></a>
     <div class="home-foot"><button class="btn" data-act="shelf">📚 우리 모둠 책장 · ${shelf.length + R.books.filter(b => !shelf.some(x => x.id === b.id)).length}권</button><span class="muted">시간 제한도, 순위도 없어요. 천천히 써도 괜찮아요.</span></div>
   </div>`;
 },
@@ -1155,7 +1156,7 @@ function writeInner(name, ph, starters, star = ''){
     <div id="nudge" class="nudge" hidden role="alert" style="margin-top:10px">✏️ 한 줄만 적어 볼까?</div>`;
 }
 function helperBlock(starters){
-  return `<div class="helpers"><button type="button" class="btn green" data-act="seed">🌱 생각 씨앗</button><button type="button" class="btn" data-act="starters" aria-expanded="false">✏️ 문장 시작 도움말</button></div>
+  return `<div class="helpers"><button type="button" class="btn green" data-act="seed">🌱 생각 씨앗</button><button type="button" class="btn" data-act="starters" aria-expanded="false">✏️ 문장 시작 도움말</button><a class="btn" href="/memo" target="_blank" rel="noopener" style="text-decoration:none">📒 비슷한 말 찾기</a></div>
     <div id="seedBox" class="seed" hidden><div class="seed-q">${SPROUT}<span id="seedText"></span></div><div class="row">${sayBtn('seed', '씨앗 듣기')}<button type="button" class="btn small" data-act="seed">다른 씨앗</button></div></div>
     <div id="starterBox" class="starters" hidden><p>누르면 입력창에 들어가요. ___ 자리를 채워 봐!</p>${starters.map(s => `<button type="button" class="chip" data-act="starter" data-t="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
 }
