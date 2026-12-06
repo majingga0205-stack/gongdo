@@ -263,6 +263,49 @@ textarea::placeholder{color:#9A97AE}
   .page{padding:14px 18px}
   .shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* 이야기 지도(기승전결) */
+.arc{background:var(--paper);border:3px solid var(--ink);border-radius:24px;padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.arc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:var(--font-display);font-size:20px}
+.arc-bar{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:26px}
+.arc-seg{border:2.5px solid var(--ink);border-radius:14px;padding:4px 6px;text-align:center;font-family:var(--font-display);font-size:19px;line-height:1.2;opacity:.45;background:var(--c)}
+.arc-seg small{display:block;font-family:var(--font-body);font-size:14px}
+.arc-seg.done{opacity:.8}
+.arc-seg.now{opacity:1;box-shadow:0 4px 0 var(--ink);transform:translateY(-2px)}
+.arc-pin{position:absolute;top:0;transform:translateX(-50%);font-size:24px;line-height:1;transition:left .4s ease}
+.arc-tip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--font-display);font-size:21px;color:var(--ink);background:var(--mark);border-radius:14px;padding:6px 12px}
+.arc.mini{padding:10px 14px}
+.arc.mini .arc-seg small{display:none}
+.arc-advice{font-size:20px;background:var(--leaf-soft);border:2.5px solid var(--leaf);border-radius:16px;padding:8px 14px}
+
+/* 다시 쓰기 비교 */
+.redo-list{display:flex;flex-direction:column;gap:8px}
+.redo-pick{font:inherit;font-size:clamp(20px,3.2vw,23px);text-align:left;color:var(--ink);background:var(--white);border:2.5px solid var(--line);border-radius:16px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+.redo-pick:hover,.redo-pick:focus-visible{border-color:var(--ink);background:var(--mark)}
+.redo-pick .n{font-family:var(--font-display);color:var(--muted);margin-right:8px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.vs-card{border:3px solid var(--ink);border-radius:22px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.vs-card.before{background:var(--orig-soft)}
+.vs-card.after{background:var(--mark)}
+.vs-card .k{font-family:var(--font-display);font-size:19px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.vs-card .s{font-size:clamp(20px,3.2vw,24px);line-height:1.6;overflow-wrap:anywhere}
+.vs-card.win{outline:4px solid var(--sun-deep);outline-offset:3px}
+.vote-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vote-row .nm{font-family:var(--font-display);font-size:21px;min-width:88px}
+.vote-btn{font-family:var(--font-display);font-size:19px;min-height:50px;padding:6px 16px;border-radius:999px;border:2.5px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer;touch-action:manipulation}
+.vote-btn[aria-pressed="true"].b{background:var(--orig-soft);box-shadow:0 3px 0 var(--ink)}
+.vote-btn[aria-pressed="true"].a{background:var(--sun);box-shadow:0 3px 0 var(--ink)}
+.chip[aria-pressed="true"]{background:var(--sun);box-shadow:0 3px 0 var(--ink)}
+.chip.word{background:var(--white)}
+.tally{display:flex;flex-direction:column;gap:8px}
+.tally .tb{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:20px}
+.tally .tb .bar{flex:1;height:26px;border:2.5px solid var(--ink);border-radius:999px;background:var(--white);overflow:hidden}
+.tally .tb .bar i{display:block;height:100%}
+.redo-hist{display:flex;flex-direction:column;gap:14px}
+.redo-hist .meta{font-size:17px;color:var(--muted)}
+.tips{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:18px}
+.tips span{background:var(--white);border:2px solid var(--line);border-radius:14px;padding:6px 10px}
+@media (max-width:640px){.vs,.tips{grid-template-columns:1fr}.arc-seg{font-size:17px}}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -913,6 +956,7 @@ turn(){
   const starters = ending ? ENDING_STARTERS : RELAY_STARTERS;
   return `<div class="stack">
     <div class="banner">${avatar(k, name)}<div class="txt"><div class="who">이번엔 ${esc(name)} 차례야!</div><div class="sub">${ending ? '<span class="ending-flag">마지막 문장</span>' : ''}<span>${esc(instr)}</span>${sayIcon(instr)}</div></div></div>
+    ${arcBar(relayArc(g))}
     <div class="stack" style="gap:10px">
       <div class="label"><span>지금까지 이야기</span><span class="row">${sayBtn('prev', '앞 문장 듣기')}${sayBtn('all', '처음부터 듣기')}</span></div>
       <div class="page scroll" id="storyPage"><div class="lines">${renderLines(g.lines, g.players, { authors:true, firstTag:true, latest:g.lines.length - 1 })}</div></div>
@@ -927,6 +971,7 @@ decision(){
     <h2>잠깐! 다 함께 모여 봐요</h2>
     <p style="font-size:23px">${esc(iga(last))} 쓰기 전에 함께 정해요.<br>이야기를 이번에 끝낼까요, 한 바퀴 더 쓸까요?</p>
     <p class="muted">지금까지 ${g.lines.length}문장 · ${g.round}바퀴째</p>
+    <div style="width:100%;text-align:left" class="stack">${arcBar(relayArc({ ...g, ending:false }), { mini:true })}<div class="arc-advice">${esc(arcAdvice(g))} ${sayIcon(arcAdvice(g))}</div></div>
     ${sayBtn('all', '지금까지 이야기 듣기')}
     <div class="choices">
       <button class="choice end" data-act="decide" data-v="end"><span class="em">🏁</span><span class="big">이번에 끝내기</span><small>${esc(iga(last))} 마지막 문장을 써요</small></button>
@@ -955,10 +1000,12 @@ rwrite(){
   const lineHtml = (i, near) => g.blanks.includes(i) && i !== b ? `<div class="ctx-line"><span class="secret">🤫 친구의 비밀 자리</span></div>` : `<div class="ctx-line ${near ? 'near' : ''}" data-line="${i}">${esc(t.lines[i])}</div>`;
   const before = []; for (let i = Math.max(0, b - 2); i < b; i++) before.push(lineHtml(i, i === b - 1));
   const after = []; for (let i = b + 1; i <= Math.min(t.lines.length - 1, b + 2); i++) after.push(lineHtml(i, i === b + 1));
+  const ap = { frac:(b + .5) / t.lines.length, stage:arcStage((b + .5) / t.lines.length) };
   const dots = g.players.map((p, i) => `<span class="dot ${i < k ? 'done' : ''} ${i === k ? 'now' : ''}" title="${esc(p)}"></span>`).join('');
   const full = S.view.full ? `<div class="page"><div class="label" style="margin-bottom:8px"><span>이야기 처음부터</span></div><div class="lines">${t.lines.map((s, i) => i === b ? `<div class="line latest"><strong>★ ${esc(name)}의 자리</strong></div>` : g.blanks.includes(i) ? `<div class="line"><span class="secret">🤫 친구의 비밀 자리</span></div>` : `<div class="line">${esc(s)}</div>`).join('')}</div></div>` : '';
   return `<div class="stack">
     <div class="banner rw">${avatar(k, name)}<div class="txt"><div class="who">이번엔 ${esc(name)} 차례야!</div><div class="sub"><span>${esc(instr)}</span>${sayIcon(instr)}</div></div></div>
+    ${arcBar(ap, { tip:`내 자리는 ‘${ARC[ap.stage].name}’ 부분이에요. ${ARC[ap.stage].tip}` })}
     <div class="row" style="justify-content:space-between"><div class="dots">${dots}<span>비밀 자리 ${k + 1} / ${g.players.length}</span></div><span class="row">${sayBtn('ctx', '앞뒤 문장 듣기')}<button class="btn small" data-act="toggle-full" aria-expanded="${!!S.view.full}">📖 ${S.view.full ? '전체 이야기 접기' : '이야기 처음부터 보기'}</button></span></div>
     ${full}
     <div class="page">
@@ -1091,6 +1138,7 @@ rwait(){
     const left = (g.myIdx - k + n) % n;
     return `<div class="stack">
       <div class="banner wait">${avatar(k, name)}<div class="txt"><div class="who">지금은 ${esc(name)} 차례예요</div><div class="sub"><span>${esc(name)}의 문장을 기다리는 동안 앞 이야기를 읽어 봐요. ${left ? `내 차례까지 ${left}명 남았어요.` : ''}</span></div></div></div>
+      ${arcBar(relayArc(g))}
       <div class="label"><span>지금까지 이야기</span>${sayBtn('all', '처음부터 듣기')}</div>
       <div class="page"><div class="lines">${renderLines(g.lines, g.players, { authors:true, firstTag:true, latest:g.lines.length - 1 })}</div></div>
       ${host ? `<button class="btn ghost" data-act="r-skip">${esc(name)} 차례 건너뛰기</button>` : ''}
@@ -1119,6 +1167,84 @@ shelf(){
     <button class="btn big primary" data-act="home">새 이야기 쓰러 가기</button>
   </div>`;
 },
+redo(){
+  const v = S.view, b = findBook(v);
+  if (!b) return `<div class="card stack center"><h2>책을 찾을 수 없어요</h2><button class="btn primary" data-act="shelf">책장으로</button></div>`;
+  const players = b.players || [], back = `<button class="btn" data-act="redo-back">📖 책으로 돌아가기</button>`;
+  if (v.step === 'pick') {
+    return `<div class="stack">
+      <div class="label"><h2>어떤 문장을 다시 써 볼까?</h2>${sayIcon('더 생생하게, 더 재미있게 바꾸고 싶은 문장을 하나 골라 봐!')}</div>
+      <p style="font-size:22px">‘${esc(b.title)}’에서 더 생생하게, 더 재미있게 바꾸고 싶은 문장을 하나 골라 봐!</p>
+      <div class="redo-list">${b.lines.map((l, i) => `<button class="redo-pick" data-act="redo-pick" data-i="${i}"><span class="n">${i + 1}</span>${esc(l.text)}</button>`).join('')}</div>
+      ${back}
+    </div>`;
+  }
+  const before = b.lines[v.i] ? b.lines[v.i].text : '';
+  if (v.step === 'write') {
+    const words = WB.ready ? sentenceWords(before) : [];
+    const cur = v.word ? words.find(x => x.w === v.word) : null;
+    const wordBox = !WB.ready ? `<p class="muted">${WB.loading ? '단어장을 펼치는 중…' : '단어장을 불러오지 못했어요.'}</p>`
+      : !words.length ? `<p class="muted">이 문장에는 단어장에 있는 낱말이 없어요. 직접 멋진 말을 떠올려 봐!</p>`
+      : `<p class="muted">처음 문장의 낱말을 누르면 비슷한 말이 나와요.</p><div class="row" style="gap:8px">${words.map(x => `<button type="button" class="chip word" data-act="redo-word" data-w="${esc(x.w)}" aria-pressed="${v.word === x.w}">${esc(x.w)}</button>`).join('')}</div>
+        ${cur ? `<div class="stack" style="gap:8px"><p style="font-family:var(--font-display);font-size:21px">‘${esc(cur.head)}’의 비슷한 말 · 누르면 문장 속 ‘${esc(cur.w)}’ 자리에 들어가요</p><div class="row" style="gap:8px">${wbSyns(cur.head).map(w => `<button type="button" class="chip" data-act="redo-syn" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>${cur.verb ? `<p class="arc-advice">‘~다’로 끝나는 말은 넣은 뒤에 끝 모양을 문장에 맞게 고쳐 줘! (예: ‘${esc(cur.head)}’ → ‘${esc(cur.w)}’)</p>` : ''}</div>` : ''}`;
+    return `<div class="stack">
+      <div class="label"><h2>더 멋지게 다시 써 봐!</h2>${sayIcon('처음 문장을 읽고, 아래 칸에서 더 멋지게 고쳐 써 봐.')}</div>
+      <div class="vs-card before"><div class="k"><span>처음 문장 · ${v.i + 1}번째</span>${sayIcon(before)}</div><div class="s">${esc(before)}</div></div>
+      <div class="card stack" style="gap:10px">
+        <h3>누가 다시 써요?</h3>
+        <div class="row" style="gap:8px">${players.map((p, k) => `<button type="button" class="chip" data-act="redo-by" data-k="${k}" aria-pressed="${v.by === k}">${esc(p)}</button>`).join('')}</div>
+      </div>
+      <div>
+        <label class="write-label" for="ta">새 문장</label>
+        <textarea id="ta" rows="3" maxlength="200" autocomplete="off" spellcheck="false">${esc(v.text != null ? v.text : before)}</textarea>
+        <div id="nudge" class="nudge" hidden role="alert" style="margin-top:10px">✏️ 한 군데라도 바꿔 볼까?</div>
+      </div>
+      <div class="tips">${REDO_TIPS.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+      <div class="card stack" style="gap:10px"><h3>📒 비슷한 말 찾기</h3>${wordBox}</div>
+      <button class="btn big primary" data-act="redo-done">다 고쳤어! 친구들과 비교하기</button>
+      ${back}
+    </div>`;
+  }
+  const rw = { i:v.i, before, after:v.text, votes:{ before:0, after:0 } };
+  Object.values(v.votes || {}).forEach(x => rw.votes[x]++);
+  if (v.step === 'vote') {
+    const n = Object.keys(v.votes || {}).length;
+    return `<div class="stack">
+      <div class="label"><h2>어느 문장이 더 좋아?</h2>${sayIcon(`처음 문장. ${before}. 새 문장. ${v.text}. 친구들이 한 명씩 더 좋은 문장을 골라 봐!`)}</div>
+      <div class="vs">
+        <div class="vs-card before"><div class="k"><span>처음 문장</span>${sayIcon(before)}</div><div class="s">${esc(before)}</div></div>
+        <div class="vs-card after"><div class="k"><span>새 문장</span>${sayIcon(v.text)}</div><div class="s">${esc(v.text)}</div></div>
+      </div>
+      <div class="card stack" style="gap:12px">
+        <h3>한 명씩 골라 줘!</h3>
+        ${players.map((p, k) => `<div class="vote-row">${avatar(k, p)}<span class="nm">${esc(p)}</span><button type="button" class="vote-btn b" data-act="redo-vote" data-k="${k}" data-v="before" aria-pressed="${v.votes[k] === 'before'}">처음 문장</button><button type="button" class="vote-btn a" data-act="redo-vote" data-k="${k}" data-v="after" aria-pressed="${v.votes[k] === 'after'}">새 문장</button></div>`).join('')}
+      </div>
+      <div class="card stack" style="gap:10px">
+        <h3>새 문장은 어떤 점이 달라졌어? <span class="muted" style="font-size:18px">(여러 개 골라도 돼요)</span></h3>
+        <div class="row" style="gap:8px">${REDO_REASONS.map(r => `<button type="button" class="chip" data-act="redo-reason" data-r="${esc(r)}" aria-pressed="${(v.reasons || []).includes(r)}">${esc(r)}</button>`).join('')}</div>
+      </div>
+      <button class="btn big primary" data-act="redo-result" ${n ? '' : 'disabled style="opacity:.5"'}>결과 보기 (${n} / ${players.length}명)</button>
+      <button class="btn" data-act="redo-edit">✏️ 새 문장 더 고치기</button>
+    </div>`;
+  }
+  // result
+  const total = rw.votes.before + rw.votes.after || 1, afterWins = rw.votes.after >= rw.votes.before;
+  const msg = rw.votes.after > rw.votes.before ? `새 문장이 ${rw.votes.after}표로 뽑혔어요! 🎉` : rw.votes.after < rw.votes.before ? `처음 문장이 ${rw.votes.before}표로 뽑혔어요. 다른 방법으로 또 고쳐 봐도 좋아요!` : '똑같은 표가 나왔어요! 둘 다 멋진 문장이에요.';
+  return `<div class="stack">
+    <div class="label"><h2>${esc(msg)}</h2>${sayIcon(msg)}</div>
+    ${rewriteCard(rw, players, false)}
+    <div class="card tally">
+      <div class="tb"><span style="min-width:110px">처음 문장</span><span class="bar"><i style="width:${rw.votes.before / total * 100}%;background:var(--orig-soft)"></i></span><span>${rw.votes.before}표</span></div>
+      <div class="tb"><span style="min-width:110px">새 문장</span><span class="bar"><i style="width:${rw.votes.after / total * 100}%;background:var(--sun)"></i></span><span>${rw.votes.after}표</span></div>
+      ${(v.reasons || []).length ? `<p class="muted">좋아진 점: ${v.reasons.map(esc).join(', ')}</p>` : ''}
+    </div>
+    <p class="hint">왜 그 문장을 골랐는지 한 명씩 말해 볼까?</p>
+    <div class="row" style="justify-content:center">
+      <button class="btn big ${afterWins ? 'primary' : ''}" data-act="redo-save" data-apply="1">📖 새 문장으로 책 바꾸기</button>
+      <button class="btn big ${afterWins ? '' : 'primary'}" data-act="redo-save" data-apply="0">처음 문장 그대로 두기</button>
+    </div>
+  </div>`;
+},
 book(){
   const v = S.view, b = findBook(v);
   if (!b) return `<div class="card stack center"><h2>${v.shared && R.db ? '책을 펼치는 중이에요…' : '책을 찾을 수 없어요'}</h2><button class="btn primary" data-act="shelf">책장으로</button></div>`;
@@ -1144,6 +1270,12 @@ book(){
       <div class="label"><span>마음에 드는 문장에 감상 스티커를 붙여 봐!</span>${sayIcon('마음에 드는 문장에 감상 스티커를 붙여 봐! 여기서 웃었어, 장면이 눈에 보여, 다음이 궁금해 중에서 골라.')}</div>
       <div class="lines" id="bookLines">${renderLines(b.lines, b.players, { version, flips:v.flips || [], flip:hasOrig, authors:b.mode === 'relay', firstTag:b.mode === 'relay', stickers:b.stickers || {}, open:v.open, justFlipped:v.justFlipped })}</div>
     </div>
+    <div class="card stack" style="gap:12px">
+      <div class="label"><h3>✏️ 다시 쓰기 비교</h3>${sayIcon('문장 하나를 골라 더 멋지게 다시 쓰고, 처음 문장과 나란히 놓고 친구들과 투표해 봐!')}</div>
+      <p>문장 하나를 골라 더 멋지게 다시 쓰고, 처음 문장과 나란히 놓고 친구들과 투표해 봐!</p>
+      <button class="btn primary" data-act="redo-start">한 문장 다시 쓰기</button>
+      ${(b.rewrites || []).length ? `<div class="redo-hist">${b.rewrites.map(rw => rewriteCard(rw, b.players, true)).join('')}</div>` : ''}
+    </div>
     <div class="row" style="justify-content:space-between"><button class="btn primary" data-act="shelf">📚 책장으로 돌아가기</button><button class="btn ghost" data-act="del-book">책장에서 빼기</button></div>
   </div>`;
 }
@@ -1162,6 +1294,105 @@ function helperBlock(starters){
 }
 function writeBlock(name, ph, starters){ return `<div>${writeInner(name, ph, starters)}</div>${helperBlock(starters)}`; }
 
+/* ---------- 이야기 지도(기승전결) ---------- */
+const ARC = [
+  { name:'기', label:'시작', color:'#A8D8F0', tip:'누가, 언제, 어디에 있는지 소개하는 부분이에요.' },
+  { name:'승', label:'문제', color:'#C3E6A6', tip:'이제 문제가 생길 차례예요! 무슨 일이 꼬였을까?' },
+  { name:'전', label:'두근두근', color:'#FFD97A', tip:'가장 두근두근한 순간! 문제가 커지거나 깜짝 놀랄 일이 생겨요.' },
+  { name:'결', label:'마무리', color:'#F7B8D2', tip:'문제가 어떻게 풀렸는지 들려주며 이야기를 마무리해요.' }
+];
+// 이어 쓰기는 정해진 길이가 없어서, 인원에 맞춘 ‘알맞은 길이’를 기준으로 지금 위치를 어림해요.
+function arcTarget(n){ return Math.max(8, Math.min(16, n * 3)); }
+function arcStage(frac){ return frac < .25 ? 0 : frac < .5 ? 1 : frac < .8 ? 2 : 3; }
+function relayArc(g){
+  const T = arcTarget(g.players.length), next = g.lines.length; // 지금 쓸 문장은 next번째(0부터) 문장
+  if (g.ending) return { frac: Math.max(.92, Math.min(next / T, .97)), stage:3, over:false };
+  const frac = next / T;
+  return { frac: Math.min(frac, .97), stage: arcStage(frac), over: frac >= 1 };
+}
+function arcBar(pos, o = {}){
+  const segs = ARC.map((a, i) => `<div class="arc-seg ${i === pos.stage ? 'now' : i < pos.stage ? 'done' : ''}" style="--c:${a.color}">${a.name}<small>${a.label}</small></div>`).join('');
+  const tip = o.tip || (pos.over ? '이야기가 꽤 길어졌어요. 이제 문제가 풀리는 쪽으로 마무리해 볼까?' : ARC[pos.stage].tip);
+  return `<div class="arc ${o.mini ? 'mini' : ''}" role="group" aria-label="이야기 지도">
+    <div class="arc-head"><span>🗺️ 이야기 지도 · 지금은 ‘${ARC[pos.stage].name}’</span>${o.mini ? '' : sayIcon(`이야기 지도. 지금은 ${ARC[pos.stage].name}, ${ARC[pos.stage].label} 부분이에요. ${tip}`)}</div>
+    <div class="arc-bar"><span class="arc-pin" style="left:${(pos.frac * 100).toFixed(1)}%" aria-hidden="true">📍</span>${segs}</div>
+    ${o.mini ? '' : `<div class="arc-tip">${esc(tip)}</div>`}
+  </div>`;
+}
+function arcAdvice(g){
+  const p = relayArc({ ...g, ending:false });
+  if (p.stage <= 1) return `이야기 지도로 보면 아직 ‘${ARC[p.stage].name}’ 부분이에요. 문제가 생기고 풀리려면 한 바퀴 더 쓰는 게 좋겠어요!`;
+  if (p.stage === 2) return '지금은 ‘전’ 부분이에요. 두근두근한 일이 벌써 생겼다면 끝내도 좋고, 한 바퀴 더 써도 좋아요.';
+  return '‘결’까지 왔어요. 이번에 끝내면 딱 알맞아요!';
+}
+
+/* ---------- 다시 쓰기 비교: 비슷한 말 단어장 ---------- */
+const WB = { ready:false, loading:null, wordSyn:new Map(), synWords:{}, all:[], alias:{}, nounDa:new Set() };
+function loadWords(){
+  if (WB.loading) return WB.loading;
+  WB.loading = fetch('words/synonyms.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+    for (const c of d.synonyms || []) { WB.synWords[c.id] = c.words; c.words.forEach(w => { if (!WB.wordSyn.has(w)) WB.wordSyn.set(w, []); WB.wordSyn.get(w).push(c.id); }); }
+    WB.alias = d.aliases || {}; WB.nounDa = new Set(d.nounsEndingDa || []); WB.all = [...WB.wordSyn.keys()]; WB.ready = true;
+  }).catch(() => { WB.loading = null; });
+  return WB.loading;
+}
+const H_PARTICLES = ['에서는','에게서','한테서','으로는','에게는','으로','에서','에게','한테','까지','부터','처럼','보다','하고','이랑','이는','에는','랑','은','는','이','가','을','를','에','의','도','와','과','만','로','야','아','께','요'];
+const choOf = c => (c >= '가' && c <= '힣') ? Math.floor((c.charCodeAt(0) - 0xAC00) / 588) : -1;
+function wbLookup(raw){
+  const t = (raw || '').trim(); if (!t || !WB.ready) return null;
+  if (WB.alias[t] && WB.wordSyn.has(WB.alias[t])) return { head:WB.alias[t], suffix:'', verb:true };
+  let best = null, score = 0;
+  const forms = [t]; for (const p of H_PARTICLES) if (t.length > p.length && t.endsWith(p)) forms.push(t.slice(0, -p.length));
+  for (const h of WB.all) {
+    const verb = h.endsWith('다') && h.length >= 2 && !WB.nounDa.has(h), base = verb ? h.slice(0, -1) : h;
+    let s = 0, suffix = '';
+    if (forms.includes(h) || (verb && forms.includes(base))) { s = 100 + h.length; suffix = t.startsWith(h) && !verb ? t.slice(h.length) : ''; }
+    else if (!verb && t.startsWith(h)) { suffix = t.slice(h.length); s = H_PARTICLES.includes(suffix) ? 60 + h.length : 0; }
+    else if (verb && t.startsWith(base) && (base.length >= 2 || t.length <= 4)) s = 50 + base.length;
+    else if (verb && base.length >= 2) { const pre = base.slice(0, -1), nx = t[pre.length]; if (t.startsWith(pre) && nx && choOf(nx) === choOf(base.at(-1))) s = 20 + base.length; }
+    if (s > score) { score = s; best = { head:h, suffix: verb ? '' : suffix, verb }; }
+  }
+  return best;
+}
+function wbSyns(head){ return [...new Set((WB.wordSyn.get(head) || []).flatMap(k => WB.synWords[k]))].filter(w => w !== head); }
+function fitPart(word, suf){
+  if (!suf) return '';
+  const j = hasBatchim(word);
+  for (const [a, b] of [['이','가'],['은','는'],['을','를'],['과','와'],['아','야'],['이랑','랑']]) if (suf === a || suf === b) return j ? a : b;
+  if (suf === '으로' || suf === '로') { const c = word.slice(-1), rieul = c >= '가' && c <= '힣' && (c.charCodeAt(0) - 0xAC00) % 28 === 8; return j && !rieul ? '으로' : '로'; }
+  return suf;
+}
+function sentenceWords(text){
+  const seen = new Set(), out = [];
+  for (const w of String(text).match(/[가-힣]+/g) || []) { if (seen.has(w)) continue; seen.add(w); const m = wbLookup(w); if (m && wbSyns(m.head).length) out.push({ w, ...m }); }
+  return out;
+}
+const REDO_TIPS = ['🎨 색깔·모양을 넣어 봐 (빨간, 동그란)','🔊 흉내 내는 말을 넣어 봐 (쿵쿵, 살금살금)','💭 마음을 넣어 봐 (가슴이 두근두근했어요)','🔁 비슷한 말로 바꿔 봐 (아래 단어를 눌러!)'];
+const REDO_REASONS = ['장면이 눈에 보여요','더 재미있어요','마음이 느껴져요','앞뒤가 잘 이어져요','짧고 깔끔해요'];
+function saveBookChange(b, shared, patch){
+  Object.assign(b, patch);
+  const copy = shelf.find(x => x.id === b.id);
+  if (copy && copy !== b) Object.assign(copy, JSON.parse(JSON.stringify(patch)));
+  saveShelf();
+  if (shared && R.db) R.db.doc('books/' + b.id).update(patch).catch(() => toast('다른 기기 책장에는 저장하지 못했어요.'));
+}
+function rewriteCard(rw, players, compact){
+  const win = rw.votes.after > rw.votes.before ? 'after' : rw.votes.before > rw.votes.after ? 'before' : '';
+  const by = rw.by != null && players[rw.by] ? players[rw.by] : '';
+  return `<div class="stack" style="gap:8px">
+    ${compact ? `<div class="meta">${rw.i + 1}번째 문장${by ? ` · ${esc(iga(by))} 다시 씀` : ''} · 처음 ${rw.votes.before}표 : 새 문장 ${rw.votes.after}표${rw.applied ? ' · 책에 넣었어요' : ''}</div>` : ''}
+    <div class="vs">
+      <div class="vs-card before ${win === 'before' ? 'win' : ''}"><div class="k"><span>처음 문장</span>${win === 'before' ? '<span>👑</span>' : ''}</div><div class="s">${esc(rw.before)}</div></div>
+      <div class="vs-card after ${win === 'after' ? 'win' : ''}"><div class="k"><span>새 문장</span>${win === 'after' ? '<span>👑</span>' : ''}</div><div class="s">${esc(rw.after)}</div></div>
+    </div>
+    ${compact && rw.reasons && rw.reasons.length ? `<div class="meta">좋아진 점: ${rw.reasons.map(esc).join(', ')}</div>` : ''}
+  </div>`;
+}
+
+function redoRender(){
+  const ta = document.getElementById('ta'); if (ta) S.view.text = ta.value;
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+}
 function render(){
   const fn = SCREENS[S.screen] || SCREENS.home;
   app.innerHTML = topbar() + fn();
@@ -1379,6 +1610,51 @@ const ACTIONS = {
     store(LS_GAME, null); S.game = null;
     go('book', { id:book.id, version:'ours', flips:[], open:null });
     toast(ok ? '우리 모둠 책장에 꽂았어요!' : '이 기기에 저장하지 못했어요. 창을 닫으면 사라질 수 있어요.');
+  },
+  'redo-start'(){ const v = S.view; loadWords(); go('redo', { id:v.id, shared:!!v.shared, step:'pick' }); },
+  'redo-back'(){ const v = S.view; go('book', { id:v.id, shared:v.shared, version:'ours', flips:[], open:null }); },
+  'redo-pick'(btn){
+    const v = S.view; v.i = +btn.dataset.i; v.step = 'write'; v.text = null; v.word = null; v.votes = {}; v.reasons = [];
+    const b = findBook(v), l = b && b.lines[v.i]; v.by = l && l.by != null && l.by < (b.players || []).length ? l.by : 0;
+    go('redo', v);
+    loadWords().then(() => { if (S.screen === 'redo' && S.view === v && v.step === 'write') redoRender(); });
+  },
+  'redo-by'(btn){ S.view.by = +btn.dataset.k; redoRender(); },
+  'redo-word'(btn){ S.view.word = S.view.word === btn.dataset.w ? null : btn.dataset.w; redoRender(); },
+  'redo-syn'(btn){
+    const v = S.view, ta = document.getElementById('ta'); if (!ta) return;
+    const cur = sentenceWords(findBook(v).lines[v.i].text).find(x => x.w === v.word); if (!cur) return;
+    const w = btn.dataset.w, put = cur.verb ? w : w + fitPart(w, cur.suffix);
+    // 처음 낱말이 있으면 그 자리를, 이미 한 번 바꿨으면 방금 넣은 낱말 자리를 바꿔요.
+    let from = cur.w, at = ta.value.indexOf(from);
+    if (at < 0 && v.lastPut && v.lastPut.w === cur.w) { from = v.lastPut.put; at = ta.value.indexOf(from); }
+    v.lastPut = { w:cur.w, put };
+    if (at >= 0) ta.value = ta.value.slice(0, at) + put + ta.value.slice(at + from.length);
+    else { const pos = ta.selectionStart ?? ta.value.length, pre = ta.value.slice(0, pos); ta.value = pre + (pre && !/\s$/.test(pre) ? ' ' : '') + put + ' ' + ta.value.slice(pos); }
+    v.text = ta.value;
+    toast(cur.verb ? `‘${put}’${hasBatchim(put) ? '을' : '를'} 넣었어요. 끝 모양을 문장에 맞게 고쳐 줘!` : `‘${cur.w}’ → ‘${put}’`);
+    const i = ta.value.indexOf(put); ta.focus(); if (i >= 0) ta.setSelectionRange(i, i + put.length);
+  },
+  'redo-done'(){
+    const v = S.view, ta = document.getElementById('ta'), text = cleanText(ta.value.replace(/_{2,}/g, ''));
+    const before = findBook(v).lines[v.i].text;
+    if (!text || text === cleanText(before)) { showNudge(); return; }
+    v.text = text; v.step = 'vote'; v.votes = v.votes || {}; go('redo', v);
+  },
+  'redo-edit'(){ S.view.step = 'write'; go('redo', S.view); },
+  'redo-vote'(btn){ const v = S.view, k = btn.dataset.k; v.votes[k] = v.votes[k] === btn.dataset.v ? undefined : btn.dataset.v; if (!v.votes[k]) delete v.votes[k]; redoRender(); },
+  'redo-reason'(btn){ const v = S.view, r = btn.dataset.r, a = v.reasons || (v.reasons = []); const at = a.indexOf(r); if (at >= 0) a.splice(at, 1); else a.push(r); redoRender(); },
+  'redo-result'(){ if (!Object.keys(S.view.votes || {}).length) return; S.view.step = 'result'; go('redo', S.view); },
+  'redo-save'(btn){
+    const v = S.view, b = findBook(v); if (!b) return;
+    const apply = btn.dataset.apply === '1', votes = { before:0, after:0 };
+    Object.values(v.votes || {}).forEach(x => votes[x]++);
+    const rw = { i:v.i, before:b.lines[v.i].text, after:v.text, by:v.by, votes, reasons:(v.reasons || []).slice(), applied:apply, at:Date.now() };
+    const patch = { rewrites:[rw].concat(b.rewrites || []).slice(0, 30) };
+    if (apply) patch.lines = b.lines.map((l, i) => i === v.i ? { ...l, text:v.text } : l);
+    saveBookChange(b, v.shared, patch);
+    go('book', { id:v.id, shared:v.shared, version:'ours', flips:[], open:null });
+    toast(apply ? '새 문장으로 책을 바꿨어요!' : '비교한 기록을 책에 남겼어요.');
   },
   'open-book'(btn){ go('book', { id:btn.dataset.id, shared:!!btn.dataset.shared, version:'ours', flips:[], open:null }); },
   'stk-open'(btn){ const i = +btn.dataset.i; S.view.open = S.view.open === i ? null : i; S.view.justFlipped = null; render(); const m = document.querySelector('.stk-menu'); if (m) m.scrollIntoView({ block:'nearest', behavior:'smooth' }); },
