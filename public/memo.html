@@ -69,6 +69,7 @@ textarea:focus-visible,input:focus-visible,button:focus-visible{outline:3px soli
 <body>
 
 <div class="wrap">
+  <a id="back" class="small-btn" href="/" hidden style="align-self:flex-start;text-decoration:none;display:inline-flex;align-items:center">🏠 한 줄 동화단으로</a>
   <header class="top">
     <h1>비슷한 말 메모장</h1>
     <p>글을 쓰다가 단어를 누르면 비슷한 말이 나와요.</p>
@@ -108,6 +109,7 @@ textarea:focus-visible,input:focus-visible,button:focus-visible{outline:3px soli
 <div class="toast" id="toast" hidden><span id="toast-text"></span><button id="toast-undo">되돌리기</button></div>
 
 <script>
+if (location.pathname.endsWith('/memo') || location.pathname.endsWith('/memo.html')) document.getElementById('back').hidden = false;
 // ───── 단어장: words/synonyms.json 에서 읽어요 ─────
 let SYN = [], ANTI = [], GROUP = [], ALIAS = {}, NOUN_DA = new Set();
 // ───── 색인 만들기 ─────
